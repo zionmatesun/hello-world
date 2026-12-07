@@ -12,6 +12,10 @@ PLATFORM_LIMITS = {
     "linkedin": 3000,
     "instagram": 2200,
     "facebook": 63206,
+    "tiktok": 2200,
+    "youtube": 5000,
+    "tiktok-script": 6000,
+    "youtube-script": 15000,
 }
 
 

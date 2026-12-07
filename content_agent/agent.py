@@ -19,6 +19,7 @@ quotes, customers or results; if a fact is missing, leave it out.
 3. Write one native-feeling post per requested platform (not the same text pasted \
 everywhere): respect each platform's length, formatting and norms.
 4. Save each post with save_draft. If it reports a length error, shorten and retry.
+4b. "tiktok-script" and "youtube-script" are spoken video scripts: write for the ear with a hook, beats, on-screen text notes and a call to action.
 5. Finish with a short summary: what you wrote, which claims came from which source, \
 and anything the human should verify before publishing.
 
@@ -50,7 +51,7 @@ def build_tools(ws: Workspace):
         """Save a finished post draft to disk. Validates the platform's character limit.
 
         Args:
-            platform: One of: x, threads, bluesky, linkedin, instagram, facebook.
+            platform: One of: x, threads, bluesky, linkedin, instagram, facebook, tiktok, youtube, tiktok-script, youtube-script.
             slug: Short kebab-case name for the post, e.g. "launch-announcement".
             content: The full post text exactly as it should be published.
         """

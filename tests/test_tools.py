@@ -12,7 +12,7 @@ def test_save_draft_ok_and_limit(tmp_path):
     assert "Saved" in w.save_draft("x", "Hi There!", "short post")
     assert (tmp_path / "drafts" / "x-hi-there.md").exists()
     assert "Error" in w.save_draft("x", "long", "a" * 281)
-    assert "Error" in w.save_draft("tiktok", "z", "hi")
+    assert "Error" in w.save_draft("myspace", "z", "hi")
 
 
 def test_read_source_sandboxed(tmp_path):
