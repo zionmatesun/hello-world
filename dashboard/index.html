@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loraé Creator Dashboard</title>
+<style>
+:root{--bg:#faf5f0;--card:#fff;--ink:#2a1f2d;--mut:#7d6f80;--line:#eadfe3;--acc:#7a2e5a;--acc2:#c98aa8;--ok:#2f7d5b;--warn:#b7791f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:22px 24px 6px;display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px}
+h1{font-size:22px;margin:0;font-family:Georgia,serif}h1 small{font:13px system-ui;color:var(--mut);margin-left:8px}
+#banner{margin:8px 24px 0;padding:8px 12px;background:#fff4e0;border:1px solid #f0d9a8;border-radius:8px;font-size:13px;display:none}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,560px),1fr));gap:16px;padding:16px 24px 32px;align-items:start}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
+section.wide{grid-column:1/-1}
+h2{font-size:16px;margin:0 0 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:14px}
+.tile{background:var(--bg);border-radius:10px;padding:10px 12px}.tile b{display:block;font-size:20px}.tile span{font-size:12px;color:var(--mut)}
+button,select,input{font:inherit;color:inherit}
+button{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
+button.ghost{background:transparent;color:var(--acc);border:1px solid var(--line)}button.del{background:transparent;color:#a33;padding:2px 6px}
+input,select{border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:#fff;min-width:0}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:0 0 14px;padding:12px;background:var(--bg);border-radius:10px}
+form label{font-size:11px;color:var(--mut);display:flex;flex-direction:column;gap:2px}
+form .row{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end}
+.empty{color:var(--mut);padding:12px 0;font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:6px 6px;border-bottom:1px solid var(--line)}th{color:var(--mut);font-weight:500}
+td.n,th.n{text-align:right}.scroll{overflow-x:auto}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.dow{font-size:11px;color:var(--mut);text-align:center}
+.day{min-height:78px;border:1px solid var(--line);border-radius:8px;padding:3px;cursor:pointer;background:#fff;overflow:hidden}
+.day.off{background:var(--bg);opacity:.6}.day.today{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.day .d{font-size:11px;color:var(--mut)}
+.chip{display:block;font-size:11px;border-radius:5px;padding:1px 4px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff;cursor:pointer}
+.s-idea{background:#9a8fa0}.s-scripted{background:var(--warn)}.s-filmed{background:var(--acc2)}.s-posted{background:var(--ok)}
+.nav{display:flex;gap:6px;align-items:center}
+.bars{display:flex;align-items:flex-end;gap:4px;height:110px;margin:6px 0 14px}
+.bar{flex:1;min-width:6px;max-width:44px;background:var(--acc2);border-radius:4px 4px 0 0;position:relative}.bar:hover{background:var(--acc)}
+.hbar{display:grid;grid-template-columns:130px 1fr 80px;gap:8px;align-items:center;font-size:13px;margin:4px 0}
+.hbar i{display:block;height:10px;background:var(--acc2);border-radius:5px}
+.note{font-size:12px;color:var(--mut);margin-top:8px}
+@media(max-width:560px){header,main{padding-left:12px;padding-right:12px}.day{min-height:56px}.hbar{grid-template-columns:90px 1fr 64px}}
+</style>
+</head>
+<body>
+<header><h1>Loraé <small>creator dashboard</small></h1><span class="note" id="saved"></span></header>
+<div id="banner"></div>
+<main id="root"></main>
+<script id="state" type="application/json">{"posts":[],"cal":[],"income":[]}</script>
+<script>
+(function(){
+"use strict";
+const PRISTINE = document.documentElement.cloneNode(true); // untouched shell, used to build each saved version
+let S = JSON.parse(document.getElementById("state").textContent);
+const PLATFORMS=["TikTok","YouTube","Instagram","Threads","X","LinkedIn"];
+const FORMATS=["Woman enough to admit it","Loraé's Loyalty","Unpopular opinion","7-minute makeup chat","TikTok Shop product","Lifestyle","Educational","Other"];
+const STATUS=["idea","scripted","filmed","posted"];
+const SOURCES=["TikTok Shop commission","YouTube","Brand deal","Retainer","Affiliate (other)","Other"];
+const money=n=>"$"+(Math.round(n*100)/100).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const num=n=>Number(n||0).toLocaleString();
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const today=iso(new Date());
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+let artifact=null, ui={month:new Date(today.slice(0,7)+"-01T00:00"),plat:"All",open:null,editCal:null};
+
+function h(tag,attrs,...kids){const e=document.createElement(tag);for(const k in attrs||{}){const v=attrs[k];if(k==="class")e.className=v;else if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else if(v===true)e.setAttribute(k,"");else if(v!==false&&v!=null)e.setAttribute(k,v)}
+ for(const c of kids.flat())if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(String(c)));return e}
+function field(label,input){return h("label",{},label,input)}
+function sel(name,opts,val){return h("select",{name},opts.map(o=>h("option",{value:o,selected:o===val},o)))}
+
+/* ---------- persistence ---------- */
+let t=null;
+function save(){
+  try{localStorage.setItem("lorae-dash",JSON.stringify(S))}catch(e){}
+  clearTimeout(t);
+  document.getElementById("saved").textContent=artifact?"saving…":"";
+  if(!artifact)return;
+  t=setTimeout(async()=>{
+    const c=PRISTINE.cloneNode(true);
+    c.querySelector("#state").textContent=JSON.stringify(S).replace(/</g,"\\u003c");
+    try{await artifact.publish("<!DOCTYPE html>\n"+c.outerHTML)}catch(e){document.getElementById("saved").textContent="couldn't save: "+(e&&e.message||e)}
+  },900);
+}
+function render(){const r=document.getElementById("root");r.replaceChildren(analytics(),calendar(),income())}
+
+/* ---------- analytics ---------- */
+function analytics(){
+  const all=S.posts.filter(p=>ui.plat==="All"||p.platform===ui.plat).sort((a,b)=>a.date<b.date?-1:1);
+  const since=iso(new Date(Date.now()-30*864e5));
+  const recent=all.filter(p=>p.date>=since);
+  const sum=(a,k)=>a.reduce((s,p)=>s+Number(p[k]||0),0);
+  const views=sum(recent,"views"), eng=sum(recent,"likes")+sum(recent,"comments")+sum(recent,"shares")+sum(recent,"saves");
+  const best=recent.slice().sort((a,b)=>b.views-a.views)[0];
+  const form=h("form",{onsubmit:e=>{e.preventDefault();const f=new FormData(e.target);const p={id:uid()};f.forEach((v,k)=>p[k]=["date","platform","title"].includes(k)?String(v).trim():Number(v||0));if(!p.title)return;S.posts.push(p);save();render()}},
+    field("Date",h("input",{type:"date",name:"date",value:today,required:true})),
+    field("Platform",sel("platform",PLATFORMS)),
+    field("Post title",h("input",{name:"title",placeholder:"ashy confession",required:true})),
+    ...["views","likes","comments","shares","saves","followers"].map(k=>field(k==="followers"?"New followers":k[0].toUpperCase()+k.slice(1),h("input",{type:"number",name:k,min:k==="followers"?null:0,value:0}))),
+    h("div",{class:"row"},h("button",{type:"submit"},"Add post stats")));
+  const last=all.slice(-14);const mx=Math.max(1,...last.map(p=>p.views));
+  return h("section",{},
+    h("h2",{},"Analytics",h("select",{onchange:e=>{ui.plat=e.target.value;render()}},["All",...PLATFORMS].map(o=>h("option",{value:o,selected:o===ui.plat},o)))),
+    h("div",{class:"tiles"},
+      tile(num(views),"views, last 30 days"),
+      tile(views?(eng/views*100).toFixed(1)+"%":"–","engagement rate"),
+      tile((sum(recent,"followers")>=0?"+":"")+num(sum(recent,"followers")),"followers, last 30 days"),
+      tile(recent.length,"posts logged")),
+    form,
+    last.length?h("div",{class:"bars",title:"views per post"},last.map(p=>h("div",{class:"bar",style:`height:${Math.max(3,p.views/mx*100)}%`,title:`${p.date} · ${p.title}: ${num(p.views)} views`}))):null,
+    best?h("p",{class:"note"},"Top post (30d): ",h("b",{},best.title)," · ",num(best.views)," views on ",best.platform):null,
+    all.length?h("div",{class:"scroll"},h("table",{},h("thead",{},h("tr",{},["Date","Platform","Post"].map(x=>h("th",{},x)),["Views","Likes","Cmts","Shares","Saves","+Fol",""].map(x=>h("th",{class:"n"},x)))),
+      h("tbody",{},all.slice().reverse().slice(0,25).map(p=>h("tr",{},h("td",{},p.date),h("td",{},p.platform),h("td",{},p.title),
+        ["views","likes","comments","shares","saves","followers"].map(k=>h("td",{class:"n"},num(p[k]))),
+        h("td",{class:"n"},h("button",{class:"del",title:"delete",onclick:()=>{S.posts=S.posts.filter(x=>x.id!==p.id);save();render()}},"✕"))))))):
+      h("p",{class:"empty"},"No posts logged yet. Copy the numbers from each platform's own analytics into the form above. They are never estimated or made up here."));
+}
+const tile=(b,s)=>h("div",{class:"tile"},h("b",{},b),h("span",{},s));
+
+/* ---------- calendar ---------- */
+function calendar(){
+  const m=ui.month,y=m.getFullYear(),mo=m.getMonth();
+  const first=new Date(y,mo,1),start=new Date(y,mo,1-first.getDay());
+  const cells=[];for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);cells.push(d)}
+  const grid=h("div",{class:"cal"},["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(d=>h("div",{class:"dow"},d)),
+    cells.map(d=>{const k=iso(d),items=S.cal.filter(c=>c.date===k);
+      return h("div",{class:"day"+(d.getMonth()!==mo?" off":"")+(k===today?" today":""),onclick:()=>{ui.open=k;ui.editCal=null;render()}},
+        h("div",{class:"d"},d.getDate()),items.map(c=>h("span",{class:"chip s-"+c.status,title:`${c.title} (${c.platform}, ${c.format}, ${c.status})`,onclick:e=>{e.stopPropagation();ui.open=k;ui.editCal=c.id;render()}},c.title)))}));
+  let panel=null;
+  if(ui.open){
+    const ex=S.cal.find(c=>c.id===ui.editCal)||{};
+    panel=h("form",{onsubmit:e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));f.title=f.title.trim();if(!f.title)return;
+        if(ex.id)Object.assign(ex,f);else S.cal.push({id:uid(),...f});ui.open=null;ui.editCal=null;save();render()}},
+      field("Date",h("input",{type:"date",name:"date",value:ex.date||ui.open,required:true})),
+      field("Title / hook",h("input",{name:"title",value:ex.title||"",required:true,placeholder:"things I'm not bringing into 2027"})),
+      field("Platform",sel("platform",PLATFORMS,ex.platform)),field("Format",sel("format",FORMATS,ex.format)),field("Status",sel("status",STATUS,ex.status||"idea")),
+      h("div",{class:"row"},ex.id?h("button",{type:"button",class:"ghost",onclick:()=>{S.cal=S.cal.filter(c=>c.id!==ex.id);ui.open=null;ui.editCal=null;save();render()}},"Delete"):null,
+        h("button",{type:"button",class:"ghost",onclick:()=>{ui.open=null;ui.editCal=null;render()}},"Cancel"),h("button",{type:"submit"},ex.id?"Save":"Add to calendar")));
+  }
+  const up=S.cal.filter(c=>c.date>=today&&c.status!=="posted").sort((a,b)=>a.date<b.date?-1:1).slice(0,5);
+  return h("section",{class:"wide"},
+    h("h2",{},"Content calendar",h("div",{class:"nav"},
+      h("button",{class:"ghost",onclick:()=>{ui.month=new Date(y,mo-1,1);render()}},"‹"),
+      h("b",{},m.toLocaleString(undefined,{month:"long",year:"numeric"})),
+      h("button",{class:"ghost",onclick:()=>{ui.month=new Date(y,mo+1,1);render()}},"›"),
+      h("button",{onclick:()=>{ui.open=today;ui.editCal=null;render()}},"+ Add"))),
+    panel,grid,
+    h("p",{class:"note"},"Click a day to add, click a chip to edit. Chips: ",STATUS.map(s=>h("span",{class:"chip s-"+s,style:"display:inline-block;margin:0 4px"},s))),
+    up.length?h("p",{class:"note"},"Up next: ",up.map(c=>`${c.date} ${c.title} (${c.platform})`).join(" · ")):null);
+}
+
+/* ---------- income ---------- */
+function income(){
+  const mk=today.slice(0,7),tot=a=>a.reduce((s,i)=>s+Number(i.amount||0),0);
+  const thisM=S.income.filter(i=>i.date.startsWith(mk)),hrs=S.income.filter(i=>Number(i.hours)>0);
+  const perHr=tot(hrs)&&hrs.reduce((s,i)=>s+Number(i.hours),0)?tot(hrs)/hrs.reduce((s,i)=>s+Number(i.hours),0):null;
+  const by={};S.income.forEach(i=>by[i.source]=(by[i.source]||0)+Number(i.amount));
+  const mx=Math.max(1,...Object.values(by));
+  const form=h("form",{onsubmit:e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));f.amount=Number(f.amount);f.hours=Number(f.hours||0);if(!(f.amount>0))return;S.income.push({id:uid(),...f});save();render()}},
+    field("Date",h("input",{type:"date",name:"date",value:today,required:true})),field("Source",sel("source",SOURCES)),
+    field("Amount ($)",h("input",{type:"number",name:"amount",step:"0.01",min:"0",required:true})),
+    field("Hours spent (optional)",h("input",{type:"number",name:"hours",step:"0.25",min:"0"})),
+    field("Note / brand",h("input",{name:"note",placeholder:"K18 affiliate payout"})),
+    h("div",{class:"row"},h("button",{type:"submit"},"Add income")));
+  return h("section",{},
+    h("h2",{},"Income"),
+    h("div",{class:"tiles"},tile(money(tot(thisM)),"this month"),tile(money(tot(S.income)),"all time"),tile(perHr==null?"–":money(perHr)+"/hr","avg per hour worked"),tile(S.income.length,"payments logged")),
+    form,
+    Object.keys(by).length?h("div",{},Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,v])=>h("div",{class:"hbar"},h("span",{},k),h("i",{style:`width:${v/mx*100}%`}),h("b",{},money(v))))):null,
+    S.income.length?h("div",{class:"scroll"},h("table",{},h("thead",{},h("tr",{},["Date","Source","Note"].map(x=>h("th",{},x)),["Amount","Hrs",""].map(x=>h("th",{class:"n"},x)))),
+      h("tbody",{},S.income.slice().sort((a,b)=>a.date<b.date?1:-1).slice(0,25).map(i=>h("tr",{},h("td",{},i.date),h("td",{},i.source),h("td",{},i.note||""),h("td",{class:"n"},money(i.amount)),h("td",{class:"n"},i.hours||""),
+        h("td",{class:"n"},h("button",{class:"del",title:"delete",onclick:()=>{S.income=S.income.filter(x=>x.id!==i.id);save();render()}},"✕"))))))):
+      h("p",{class:"empty"},"No income logged yet. Add commissions and payouts as they land."),
+    h("p",{class:"note"},"Tracks what you enter. Remember to disclose affiliate links in your content, and to set money aside for taxes."));
+}
+
+render();
+(async()=>{
+  try{artifact=await claude.use("artifact")}catch(e){artifact=null}
+  if(!artifact){
+    const b=document.getElementById("banner");b.style.display="block";b.textContent="Changes only save in this browser right now (the page couldn't connect to saving).";
+    try{const l=localStorage.getItem("lorae-dash");if(l&&!S.posts.length&&!S.cal.length&&!S.income.length){S=JSON.parse(l);render()}}catch(e){}
+  }
+})();
+})();
+</script>
+</body>
+</html>
