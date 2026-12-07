@@ -8,8 +8,8 @@ social posts in your brand voice, grounded in your own source material.
 pip install -r requirements.txt
 ant auth login   # or: export ANTHROPIC_API_KEY=...
 ```
-1. Edit `brand/voice.md` with your voice and rules.
-2. Drop articles, notes or transcripts into `sources/`.
+1. Copy `brand/voice.example.md` to `brand/voice.md` (git-ignored, stays private) and edit it with your voice and rules.
+2. Drop articles (also git-ignored), notes or transcripts into `sources/`.
 
 ## Use
 ```bash

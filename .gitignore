@@ -3,3 +3,6 @@ __pycache__/
 .venv/
 drafts/*
 !drafts/.gitkeep
+brand/voice.md
+sources/*
+!sources/.gitkeep
